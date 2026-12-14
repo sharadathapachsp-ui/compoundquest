@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compound Quest · learn real investing (NRP)</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #0f1a2b, #05080f);
+    display: flex; justify-content: center; align-items: flex-start;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 18px 12px 40px; color: #d6e2f5;
+  }
+  .app { max-width: 760px; width: 100%; }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 {
+    margin: 0 0 4px; font-size: 1.9rem; letter-spacing: 3px;
+    font-weight: 300; text-transform: uppercase;
+    color: #b8d4ff; text-shadow: 0 0 22px #2f6ac0;
+  }
+  .tagline { font-size: 0.82rem; letter-spacing: 2px; color: #6f88b5; }
+  .panel {
+    background: #0c1320; border-radius: 22px; border: 1px solid #1e2c47;
+    padding: 18px 20px; margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.5), inset 0 1px 0 #233250;
+  }
+  .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .stat-big { font-size: 1.7rem; font-weight: 700; color: #eaf2ff; letter-spacing: 0.5px; }
+  .stat-label {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px;
+    color: #6f88b5; margin-bottom: 2px;
+  }
+  .pill {
+    background: #16223a; border: 1px solid #2b3f63; border-radius: 40px;
+    padding: 8px 18px; font-size: 0.9rem; letter-spacing: 0.5px;
+  }
+  .pill strong { color: #9fd0ff; }
+  .grid-assets {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-top: 14px;
+  }
+  .asset {
+    background: #111c30; border-radius: 16px; padding: 12px 10px;
+    border: 1px solid #22354f; cursor: pointer; transition: 0.12s;
+    text-align: center;
+  }
+  .asset:hover { background: #17253e; border-color: #3a5a8a; }
+  .asset.selected { border-color: #4f9dff; background: #16294a; box-shadow: 0 0 16px #1e5db0aa; }
+  .asset .name { font-size: 0.95rem; font-weight: 600; color: #d6e6ff; }
+  .asset .risk { font-size: 0.7rem; letter-spacing: 1px; margin-top: 3px; text-transform: uppercase; }
+  .risk-low { color: #6dd49b; }
+  .risk-med { color: #f0c16a; }
+  .risk-high { color: #f07a8a; }
+  .asset .ret { font-size: 0.72rem; color: #7e96bb; margin-top: 4px; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .btn {
+    border: none; border-radius: 14px; padding: 14px 10px;
+    font-size: 0.95rem; font-weight: 600; letter-spacing: 0.5px;
+    cursor: pointer; transition: 0.1s; color: #eaf2ff;
+    box-shadow: 0 5px 0 #060a12; border-bottom: 3px solid #060a12;
+  }
+  .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #060a12; border-bottom-width: 1px; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-buy { background: #1f5a3c; }
+  .btn-sell { background: #6b2f3f; }
+  .btn-dca { background: #2b4a7a; }
+  .btn-next { background: #4a3b7a; grid-column: span 2; }
+
+  .log {
+    margin-top: 14px; background: #070c15; border-radius: 14px;
+    padding: 12px 14px; height: 120px; overflow-y: auto;
+    border: 1px solid #1a2740; font-size: 0.82rem; line-height: 1.5;
+    color: #8fa8cf;
+  }
+  .log-entry { margin-bottom: 3px; }
+  .log-entry .up { color: #6dd49b; }
+  .log-entry .down { color: #f07a8a; }
+  .log-entry .time { color: #5a7196; margin-right: 6px; }
+
+  .help {
+    margin-top: 14px; font-size: 0.8rem; color: #6f88b5;
+    line-height: 1.6; border-top: 1px solid #1a2740; padding-top: 14px;
+  }
+  .help strong { color: #a8c4ee; }
+  .restart-wrap { text-align: center; margin-top: 14px; }
+  .restart {
+    background: #2b2233; border: none; padding: 12px 36px;
+    border-radius: 50px; color: #e3d5ff; font-weight: 600;
+    letter-spacing: 2px; cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 6px 0 #120c18; border-bottom: 3px solid #120c18;
+  }
+  .restart:active { transform: translateY(4px); box-shadow: 0 2px 0 #120c18; border-bottom-width: 1px; }
+
+  .progress-bar-wrap {
+    height: 8px; background: #060a12; border-radius: 20px; overflow: hidden;
+    margin-top: 10px; border: 1px solid #1a2740;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, #2f6ac0, #6ba8ff);
+    width: 0%; transition: width 0.3s;
+  }
+
+  @media (max-width: 520px) {
+    h1 { font-size: 1.4rem; letter-spacing: 2px; }
+    .stat-big { font-size: 1.3rem; }
+    .grid-assets { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .asset { padding: 8px 4px; }
+    .asset .name { font-size: 0.78rem; }
+    .asset .ret { font-size: 0.6rem; }
+    .asset .risk { font-size: 0.6rem; }
+    .btn { font-size: 0.8rem; padding: 12px 6px; }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .panel { padding: 14px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Compound Quest</h1>
+    <div class="tagline">LEARN REAL INVESTING · RISK · REWARD · TIME (NRP)</div>
+  </header>
+
+  <!-- main dashboard -->
+  <div class="panel">
+    <div class="row">
+      <div>
+        <div class="stat-label">Portfolio Value</div>
+        <div class="stat-big" id="portfolioValue">NRP 10,000</div>
+      </div>
+      <div>
+        <div class="stat-label">Cash</div>
+        <div class="stat-big" id="cashValue">NRP 10,000</div>
+      </div>
+      <div>
+        <div class="stat-label">Year</div>
+        <div class="stat-big" id="yearValue">1</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="yearProgress"></div></div>
+    <div class="row" style="margin-top:12px; font-size:0.85rem;">
+      <span class="pill">Total invested: <strong id="totalInvested">NRP 0</strong></span>
+      <span class="pill">Unrealized P/L: <strong id="unrealizedPL">NRP 0</strong></span>
+      <span class="pill">Realized P/L: <strong id="realizedPL">NRP 0</strong></span>
+    </div>
+  </div>
+
+  <!-- market assets -->
+  <div class="panel">
+    <div class="stat-label" style="margin-bottom:8px;">MARKET · click to select an asset</div>
+    <div class="grid-assets" id="assetGrid">
+      <!-- filled by JS -->
+    </div>
+    <div style="margin-top:12px; font-size:0.82rem; color:#7e96bb;" id="assetDetail">
+      Select an asset to see details.
+    </div>
+  </div>
+
+  <!-- controls -->
+  <div class="panel">
+    <div class="controls">
+      <button class="btn btn-buy" id="buyBtn">BUY NRP 1,000</button>
+      <button class="btn btn-sell" id="sellBtn">SELL ALL</button>
+      <button class="btn btn-dca" id="dcaBtn">DCA NRP 500 / MO</button>
+      <button class="btn btn-next" id="nextYearBtn">ADVANCE 1 YEAR ▶</button>
+    </div>
+  </div>
+
+  <!-- log -->
+  <div class="panel">
+    <div class="stat-label" style="margin-bottom:6px;">ACTIVITY LOG</div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <!-- help -->
+  <div class="panel help">
+    <strong>How to play (real investing concepts, in NRP):</strong><br>
+    • <strong>Savings account</strong> — safe, ~2% yearly return, low risk.<br>
+    • <strong>Index fund</strong> — diversified, ~7% average yearly return, medium risk (can drop in bad years).<br>
+    • <strong>Growth stock</strong> — volatile, ~12% average but can swing −30% to +40% in a year, high risk.<br>
+    • <strong>Buy</strong> invests NRP 1,000 from cash. <strong>Sell</strong> converts holdings back to cash.<br>
+    • <strong>DCA (Dollar-Cost Averaging)</strong>: automatically invests NRP 500 per month into the selected asset — reduces timing risk.<br>
+    • <strong>Time is your biggest ally</strong> — compounding rewards patience. Click "Advance 1 Year" to let the market move.<br>
+    • Each year, assets return based on realistic (randomized) historical averages. Bad years happen — that's real investing.<br>
+    • Goal: grow your portfolio over 20 simulated years. Don't panic-sell in down years.
+  </div>
+
+  <div class="restart-wrap">
+    <button class="restart" id="restartBtn">NEW GAME</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ---------- COMPOUND QUEST (NRP Edition) ----------
+  // Original educational investing game. All code and design are original.
+  // Uses only generic, real-world investing concepts. No copyrighted material.
+  // All monetary values are displayed in NRP (Nepalese Rupee).
+
+  // ---- DOM ----
+  const portfolioValueEl = document.getElementById('portfolioValue');
+  const cashValueEl = document.getElementById('cashValue');
+  const yearValueEl = document.getElementById('yearValue');
+  const yearProgress = document.getElementById('yearProgress');
+  const totalInvestedEl = document.getElementById('totalInvested');
+  const unrealizedPLEl = document.getElementById('unrealizedPL');
+  const realizedPLEl = document.getElementById('realizedPL');
+  const assetGrid = document.getElementById('assetGrid');
+  const assetDetail = document.getElementById('assetDetail');
+  const buyBtn = document.getElementById('buyBtn');
+  const sellBtn = document.getElementById('sellBtn');
+  const dcaBtn = document.getElementById('dcaBtn');
+  const nextYearBtn = document.getElementById('nextYearBtn');
+  const logEl = document.getElementById('log');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // ---- AUDIO (original minimal synth) ----
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(freq, dur=0.08, type='sine', vol=0.06) {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + dur);
+    } catch(e){}
+  }
+  const sfxBuy = () => beep(600, 0.1, 'triangle', 0.07);
+  const sfxSell = () => beep(400, 0.1, 'sawtooth', 0.06);
+  const sfxYear = () => { beep(500,0.1,'sine',0.06); setTimeout(()=>beep(700,0.1,'sine',0.06),90); };
+  const sfxBad = () => beep(200, 0.2, 'sawtooth', 0.08);
+
+  // ---- ASSET DEFINITIONS ----
+  const ASSETS = [
+    { id: 'savings', name: 'Savings', risk: 'LOW', riskClass: 'risk-low',
+      avgReturn: 0.02, volatility: 0.005, color: '#6dd49b', price: 100 },
+    { id: 'index', name: 'Index Fund', risk: 'MEDIUM', riskClass: 'risk-med',
+      avgReturn: 0.07, volatility: 0.15, color: '#f0c16a', price: 100 },
+    { id: 'growth', name: 'Growth Stock', risk: 'HIGH', riskClass: 'risk-high',
+      avgReturn: 0.12, volatility: 0.30, color: '#f07a8a', price: 100 }
+  ];
+
+  // ---- STATE ----
+  let state = null;
+
+  function newGame() {
+    initAudio();
+    state = {
+      cash: 10000,
+      year: 1,
+      maxYears: 20,
+      holdings: {
+        savings: { units: 0, costBasis: 0 },
+        index:   { units: 0, costBasis: 0 },
+        growth:  { units: 0, costBasis: 0 }
+      },
+      prices: { savings: 100, index: 100, growth: 100 },
+      prevPrices: { savings: 100, index: 100, growth: 100 },
+      selectedAsset: 'index',
+      totalInvested: 0,
+      realizedPL: 0,
+      log: [],
+      gameOver: false,
+      dcaEnabled: false,
+      dcaAmount: 500,
+      dcaTarget: 'index'
+    };
+    assetGrid.innerHTML = '';
+    buildAssetGrid();
+    render();
+    addLog('New game started. NRP 10,000 cash. Good luck!');
+    setDetail('Select an asset to view details.');
+  }
+
+  // ---- BUILD ASSET CARDS ----
+  function buildAssetGrid() {
+    ASSETS.forEach(a => {
+      const div = document.createElement('div');
+      div.className = 'asset' + (state.selectedAsset === a.id ? ' selected' : '');
+      div.dataset.asset = a.id;
+      div.innerHTML = `
+        <div class="name">${a.name}</div>
+        <div class="risk ${a.riskClass}">${a.risk} RISK</div>
+        <div class="ret">avg ${(a.avgReturn*100).toFixed(0)}%/yr</div>
+        <div class="ret" style="color:#eaf2ff;font-weight:700;margin-top:2px;">NRP ${state.prices[a.id].toFixed(2)}</div>
+      `;
+      div.addEventListener('click', () => {
+        state.selectedAsset = a.id;
+        buildAssetGrid();
+        updateDetail(a);
+        beep(500, 0.05, 'sine', 0.04);
+      });
+      div.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        state.selectedAsset = a.id;
+        buildAssetGrid();
+        updateDetail(a);
+        beep(500, 0.05, 'sine', 0.04);
+      }, { passive: false });
+      assetGrid.appendChild(div);
+    });
+  }
+
+  function updateDetail(asset) {
+    const p = state.prices[asset.id];
+    const h = state.holdings[asset.id];
+    const avgCost = h.units > 0 ? (h.costBasis / h.units) : 0;
+    const mv = h.units * p;
+    const pl = mv - h.costBasis;
+    const plPct = h.costBasis > 0 ? (pl / h.costBasis) * 100 : 0;
+    const lastRet = ((p - state.prevPrices[asset.id]) / state.prevPrices[asset.id]) * 100;
+    assetDetail.innerHTML =
+      `<strong style="color:#cfe2ff;">${asset.name}</strong> &nbsp;|&nbsp; ` +
+      `Price: <strong>NRP ${p.toFixed(2)}</strong> &nbsp;|&nbsp; ` +
+      `Last year: <span style="color:${lastRet>=0?'#6dd49b':'#f07a8a'};">${lastRet>=0?'+':''}${lastRet.toFixed(1)}%</span><br>` +
+      `You hold: <strong>${h.units.toFixed(4)} units</strong> (avg cost NRP ${avgCost.toFixed(2)}) &nbsp;|&nbsp; ` +
+      `Market value: <strong>NRP ${mv.toFixed(0)}</strong> &nbsp;|&nbsp; ` +
+      `Unrealized P/L: <span style="color:${pl>=0?'#6dd49b':'#f07a8a'};">NRP ${pl.toFixed(0)} (${plPct>=0?'+':''}${plPct.toFixed(1)}%)</span>`;
+  }
+
+  function setDetail(html) { assetDetail.innerHTML = html; }
+
+  // ---- LOG ----
+  function addLog(msg) {
+    const time = `Y${state.year}`;
+    state.log.unshift({ time, msg });
+    if (state.log.length > 40) state.log.pop();
+    renderLog();
+  }
+
+  function renderLog() {
+    logEl.innerHTML = state.log.map(entry => {
+      let msg = entry.msg;
+      msg = msg.replace(/(\+NRP [\d,]+)/g, '<span class="up">$1</span>');
+      msg = msg.replace(/(\-NRP [\d,]+)/g, '<span class="down">$1</span>');
+      msg = msg.replace(/(\+[\d.]+%)/g, '<span class="up">$1</span>');
+      msg = msg.replace(/(\-[\d.]+%)/g, '<span class="down">$1</span>');
+      return `<div class="log-entry"><span class="time">${entry.time}</span> ${msg}</div>`;
+    }).join('');
+  }
+
+  // ---- CALCULATIONS ----
+  function portfolioValue() {
+    let total = 0;
+    for (const a of ASSETS) total += state.holdings[a.id].units * state.prices[a.id];
+    return total;
+  }
+
+  function netWorth() { return state.cash + portfolioValue(); }
+
+  function render() {
+    const pv = portfolioValue();
+    const nw = netWorth();
+    portfolioValueEl.textContent = 'NRP ' + Math.round(pv).toLocaleString();
+    cashValueEl.textContent = 'NRP ' + Math.round(state.cash).toLocaleString();
+    yearValueEl.textContent = state.year + ' / ' + state.maxYears;
+    yearProgress.style.width = ((state.year - 1) / state.maxYears * 100) + '%';
+
+    totalInvestedEl.textContent = 'NRP ' + Math.round(state.totalInvested).toLocaleString();
+    const unrealized = pv - (state.totalInvested - state.realizedPL);
+    unrealizedPLEl.textContent = (unrealized >= 0 ? '+NRP ' : '-NRP ') + Math.abs(Math.round(unrealized)).toLocaleString();
+    unrealizedPLEl.style.color = unrealized >= 0 ? '#6dd49b' : '#f07a8a';
+    realizedPLEl.textContent = (state.realizedPL >= 0 ? '+NRP ' : '-NRP ') + Math.abs(Math.round(state.realizedPL)).toLocaleString();
+    realizedPLEl.style.color = state.realizedPL >= 0 ? '#6dd49b' : '#f07a8a';
+
+    buyBtn.disabled = state.gameOver || state.cash < 1000;
+    sellBtn.disabled = state.gameOver || state.holdings[state.selectedAsset].units <= 0.0001;
+    dcaBtn.disabled = state.gameOver || state.cash < 500;
+    nextYearBtn.disabled = state.gameOver;
+
+    if (state.dcaEnabled) {
+      dcaBtn.textContent = 'DCA ON · NRP 500/mo';
+      dcaBtn.style.background = '#1f5a3c';
+    } else {
+      dcaBtn.textContent = 'DCA NRP 500 / MO';
+      dcaBtn.style.background = '#2b4a7a';
+    }
+
+    if (state.gameOver) {
+      buyBtn.disabled = true; sellBtn.disabled = true; dcaBtn.disabled = true; nextYearBtn.disabled = true;
+      addLog('GAME OVER — simulation finished. Final net worth: NRP ' + Math.round(nw).toLocaleString());
+    }
+  }
+
+  // ---- ACTIONS ----
+  function buy(amount) {
+    if (state.gameOver || state.cash < amount) return;
+    const a = state.selectedAsset;
+    const price = state.prices[a];
+    const units = amount / price;
+    state.cash -= amount;
+    state.holdings[a].units += units;
+    state.holdings[a].costBasis += amount;
+    state.totalInvested += amount;
+    addLog(`Bought ${units.toFixed(4)} ${ASSETS.find(x=>x.id===a).name} for NRP ${amount.toLocaleString()} @ NRP ${price.toFixed(2)}`);
+    sfxBuy();
+    render();
+    updateDetail(ASSETS.find(x=>x.id===a));
+  }
+
+  function sellAll() {
+    const a = state.selectedAsset;
+    const h = state.holdings[a];
+    if (h.units <= 0.0001) return;
+    const price = state.prices[a];
+    const proceeds = h.units * price;
+    const cost = h.costBasis;
+    const pl = proceeds - cost;
+    state.cash += proceeds;
+    state.realizedPL += pl;
+    state.holdings[a].units = 0;
+    state.holdings[a].costBasis = 0;
+    addLog(`Sold all ${ASSETS.find(x=>x.id===a).name} for NRP ${Math.round(proceeds).toLocaleString()} (${pl>=0?'+':''}NRP ${Math.round(pl).toLocaleString()} P/L)`);
+    sfxSell();
+    render();
+    updateDetail(ASSETS.find(x=>x.id===a));
+  }
+
+  function toggleDCA() {
+    if (state.gameOver) return;
+    if (!state.dcaEnabled && state.cash < 500) return;
+    state.dcaEnabled = !state.dcaEnabled;
+    if (state.dcaEnabled) {
+      state.dcaTarget = state.selectedAsset;
+      addLog(`DCA enabled: NRP 500/mo into ${ASSETS.find(x=>x.id===state.dcaTarget).name}`);
+      beep(500, 0.08, 'triangle', 0.06);
+    } else {
+      addLog('DCA disabled.');
+    }
+    render();
+  }
+
+  // ---- ADVANCE YEAR ----
+  function advanceYear() {
+    if (state.gameOver) return;
+
+    if (state.dcaEnabled) {
+      const target = state.dcaTarget;
+      const asset = ASSETS.find(x => x.id === target);
+      const monthly = 500;
+      let totalInvestedThisYear = 0;
+      for (let m = 0; m < 12; m++) {
+        if (state.cash < monthly) break;
+        const price = state.prices[target];
+        const units = monthly / price;
+        state.cash -= monthly;
+        state.holdings[target].units += units;
+        state.holdings[target].costBasis += monthly;
+        state.totalInvested += monthly;
+        totalInvestedThisYear += monthly;
+      }
+      if (totalInvestedThisYear > 0) {
+        addLog(`DCA: invested NRP ${totalInvestedThisYear.toLocaleString()} into ${asset.name} this year`);
+      }
+    }
+
+    state.prevPrices = { ...state.prices };
+    let logLines = [];
+    ASSETS.forEach(a => {
+      const shock = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+      const ret = a.avgReturn + shock * a.volatility;
+      const cappedRet = Math.max(-0.45, Math.min(0.55, ret));
+      const newPrice = state.prices[a.id] * (1 + cappedRet);
+      state.prices[a.id] = Math.max(1, newPrice);
+      const pct = ((state.prices[a.id] - state.prevPrices[a.id]) / state.prevPrices[a.id]) * 100;
+      logLines.push(`${a.name}: ${pct>=0?'+':''}${pct.toFixed(1)}%`);
+      if (Math.abs(pct) > 15) {
+        if (pct > 0) beep(800, 0.1, 'triangle', 0.05);
+        else beep(300, 0.1, 'sawtooth', 0.05);
+      }
+    });
+    addLog(`Market moved → ${logLines.join(' · ')}`);
+
+    state.year++;
+    state.gameOver = state.year > state.maxYears;
+
+    if (state.gameOver) {
+      addLog(`Simulation complete! Final net worth: NRP ${Math.round(netWorth()).toLocaleString()}`);
+      addLog(`Total invested: NRP ${Math.round(state.totalInvested).toLocaleString()} | Realized P/L: NRP ${Math.round(state.realizedPL).toLocaleString()}`);
+      sfxYear();
+      setTimeout(sfxBad, 400);
+    } else {
+      sfxYear();
+    }
+
+    buildAssetGrid();
+    updateDetail(ASSETS.find(x => x.id === state.selectedAsset));
+    render();
+
+    if (state.gameOver) {
+      setDetail('<strong style="color:#f0c16a;">SIMULATION COMPLETE.</strong> Review your results above. Press NEW GAME to try a different strategy.');
+      buyBtn.disabled = true; sellBtn.disabled = true; dcaBtn.disabled = true; nextYearBtn.disabled = true;
+    }
+  }
+
+  // ---- EVENT LISTENERS ----
+  buyBtn.addEventListener('click', () => { buy(1000); });
+  sellBtn.addEventListener('click', () => { sellAll(); });
+  dcaBtn.addEventListener('click', () => { toggleDCA(); });
+  nextYearBtn.addEventListener('click', () => { advanceYear(); });
+  restartBtn.addEventListener('click', () => { newGame(); });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'b') { buy(1000); e.preventDefault(); }
+    else if (k === 's') { sellAll(); e.preventDefault(); }
+    else if (k === 'd') { toggleDCA(); e.preventDefault(); }
+    else if (k === 'n' || k === ' ') { advanceYear(); e.preventDefault(); }
+    else if (k === 'r') { newGame(); e.preventDefault(); }
+    else if (k === '1') { state.selectedAsset = 'savings'; buildAssetGrid(); updateDetail(ASSETS[0]); }
+    else if (k === '2') { state.selectedAsset = 'index'; buildAssetGrid(); updateDetail(ASSETS[1]); }
+    else if (k === '3') { state.selectedAsset = 'growth'; buildAssetGrid(); updateDetail(ASSETS[2]); }
+  });
+
+  // ---- START ----
+  newGame();
+})();
+</script>
+</body>
+</html>
